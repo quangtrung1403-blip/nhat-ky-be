@@ -15,8 +15,9 @@ function rx(){
   for(const k of Object.keys(d)){if(k.indexOf('{s}')<0)continue;
     const parts=k.split(/(\{s\}|\{\d+\})/),names=[];
     const src=parts.map(p=>{if(p==='{s}'){names.push('s');return '(.+?)'}if(/^\{\d+\}$/.test(p)){names.push(p);return '(\\d{1,2}:\\d{2}|\\d+(?:[.,]\\d+)*)'}return p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('');
-    list.push([new RegExp('^'+src+'$'),names,d[k]]);
+    list.push([new RegExp('^'+src+'$'),names,d[k],k.length]);
   }
+  list.sort((a,b)=>b[3]-a[3]);
   return cache[lang]=list;
 }
 const missing=new Set();

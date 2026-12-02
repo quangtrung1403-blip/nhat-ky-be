@@ -361,7 +361,19 @@ window.LANG_DICT={
 "Tiếng Việt": "Tiếng Việt",
 "Không tải được dữ liệu ({s}).": "Couldn't load data ({s}).",
 "{0} tuần {1} ngày": "{0} wk {1} d",
-"{0} ngày": "{0} days"
+"{0} ngày": "{0} days",
+"Tùy chọn từ ngày đến ngày": "Custom date range",
+"Ngày xem": "Date to view",
+"Từ ngày": "From",
+"Đến ngày": "To",
+"Ngày {s}": "{s}",
+"▲ {0}% so với ngày trước": "▲ {0}% vs previous day",
+"▼ {0}% so với ngày trước": "▼ {0}% vs previous day",
+"= {0}% so với ngày trước": "= {0}% vs previous day",
+"{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2} to {3}/{4}/{5} · averages over {6} days with entries",
+"{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2} to {3}/{4}/{5} · no entries in this period",
+"Trong {0} ngày: vắt được": "Over {0} days: pumped",
+"Ngày {s}: vắt được": "{s}: pumped"
 },
 "ja": {
 "Mất mạng: chưa lưu được thay đổi mới": "オフライン：新しい変更はまだ保存されていません",
@@ -724,7 +736,19 @@ window.LANG_DICT={
 "Tiếng Việt": "Tiếng Việt",
 "Không tải được dữ liệu ({s}).": "データを読み込めませんでした（{s}）。",
 "{0} tuần {1} ngày": "{0}週{1}日",
-"{0} ngày": "{0}日"
+"{0} ngày": "{0}日",
+"Tùy chọn từ ngày đến ngày": "期間を指定",
+"Ngày xem": "表示する日",
+"Từ ngày": "開始日",
+"Đến ngày": "終了日",
+"Ngày {s}": "{s}",
+"▲ {0}% so với ngày trước": "前日比 ▲{0}%",
+"▼ {0}% so với ngày trước": "前日比 ▼{0}%",
+"= {0}% so với ngày trước": "前日比 ±{0}%",
+"{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2}〜{3}/{4}/{5} · 記録のある{6}日間の平均",
+"{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2}〜{3}/{4}/{5} · この期間の記録はありません",
+"Trong {0} ngày: vắt được": "{0}日間：搾乳",
+"Ngày {s}: vắt được": "{s}：搾乳"
 },
 "zh": {
 "Mất mạng: chưa lưu được thay đổi mới": "网络已断开：新的更改尚未保存",
@@ -1087,6 +1111,18 @@ window.LANG_DICT={
 "Tiếng Việt": "Tiếng Việt",
 "Không tải được dữ liệu ({s}).": "无法加载数据（{s}）。",
 "{0} tuần {1} ngày": "{0}周{1}天",
-"{0} ngày": "{0}天"
+"{0} ngày": "{0}天",
+"Tùy chọn từ ngày đến ngày": "自定义日期范围",
+"Ngày xem": "查看日期",
+"Từ ngày": "开始日期",
+"Đến ngày": "结束日期",
+"Ngày {s}": "{s}",
+"▲ {0}% so với ngày trước": "较前一天 ▲ {0}%",
+"▼ {0}% so với ngày trước": "较前一天 ▼ {0}%",
+"= {0}% so với ngày trước": "较前一天 = {0}%",
+"{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2} 至 {3}/{4}/{5} · 按 {6} 天有记录的日子平均",
+"{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2} 至 {3}/{4}/{5} · 此期间没有记录",
+"Trong {0} ngày: vắt được": "{0}天内：吸奶",
+"Ngày {s}: vắt được": "{s}：吸奶"
 }
 };

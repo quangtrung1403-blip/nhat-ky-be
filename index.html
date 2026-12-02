@@ -298,7 +298,9 @@ body.off{padding-bottom:0}
   <div class="dhead">
     <div><h2 class="big">Tổng quan <span id="rngTxt"></span></h2><p class="sub" id="dashSub"></p></div>
     <div class="tools">
-      <select id="range" aria-label="Khoảng thời gian"><option value="1">1 ngày (hôm nay)</option><option value="7" selected>1 tuần</option><option value="30">1 tháng</option><option value="365">1 năm</option></select>
+      <select id="range" aria-label="Khoảng thời gian"><option value="1">1 ngày</option><option value="7" selected>1 tuần</option><option value="30">1 tháng</option><option value="365">1 năm</option><option value="c">Tùy chọn từ ngày đến ngày</option></select>
+      <input type="date" id="rDay" aria-label="Ngày xem" hidden style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px">
+      <span id="rCustom" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="rFrom" aria-label="Từ ngày" style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px">–<input type="date" id="rTo" aria-label="Đến ngày" style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px"></span>
       <button class="btn" id="exp">Tải file Excel (CSV)</button>
     </div>
   </div>
@@ -605,6 +607,17 @@ function pattern(el,days){
 }
 let lastBuckets=[],lastDays=[];
 const RANGE_TXT={1:'hôm nay',7:'1 tuần',30:'1 tháng',365:'1 năm'};
+function rangeSel(){
+  const v=$('range').value,t=ymd(new Date());
+  $('rDay').hidden=v!=='1';$('rCustom').hidden=v!=='c';
+  if(v==='1'){if(!$('rDay').value)$('rDay').value=t;const e=$('rDay').value||t;return {n:1,end:e,isToday:e===t,lab:e===t?'hôm nay':viDate(e)}}
+  if(v==='c'){
+    if(!$('rTo').value)$('rTo').value=t;if(!$('rFrom').value)$('rFrom').value=addDays($('rTo').value,-6);
+    let a=$('rFrom').value,b=$('rTo').value;if(a>b){[a,b]=[b,a];$('rFrom').value=a;$('rTo').value=b}
+    const n=Math.min(3660,dBetween(a,b)+1);return {n,end:b,isToday:false,lab:n+' ngày'};
+  }
+  const n=Number(v);return {n,end:t,isToday:true,lab:RANGE_TXT[n]||n+' ngày'};
+}
 function bucketsFor(days){
   if(days.length<=31)return days.map(d=>({k:d,lab:ddmm(d),full:viDate(d),days:[d]}));
   const m={};for(const d of days){(m[d.slice(0,7)]=m[d.slice(0,7)]||[]).push(d)}
@@ -633,15 +646,15 @@ function drawDash(){
   if(lastDays.length<=31)pattern($('cPattern'),lastDays);
 }
 function renderSum(){
-  const n=Number($('range').value),today=ymd(new Date());
+  const R=rangeSel(),n=R.n,today=R.end,realToday=ymd(new Date());
   const days=[];for(let k=n-1;k>=0;k--)days.push(addDays(today,-k));
   const prev=[];for(let k=2*n-1;k>=n;k--)prev.push(addDays(today,-k));
   lastDays=days;lastBuckets=bucketsFor(days);
   const c=periodStats(days),p=periodStats(prev),ok=p.dataDays>0;
-  $('rngTxt').textContent=RANGE_TXT[n]||n+' ngày';
-  $('dashSub').textContent=(n===1?viDate(today):ddmm(days[0])+(n>31?'/'+days[0].slice(0,4):'')+' đến '+ddmm(today))+' · '+(c.dataDays?(n===1?'tổng trong ngày':'trung bình tính trên '+c.dataDays+' ngày có ghi chép'):'chưa có ghi chép trong khoảng này');
+  $('rngTxt').textContent=R.lab;
+  $('dashSub').textContent=(n===1?viDate(today):ddmm(days[0])+(n>31||days[0].slice(0,4)!==today.slice(0,4)?'/'+days[0].slice(0,4):'')+' đến '+ddmm(today)+(days[0].slice(0,4)!==today.slice(0,4)?'/'+today.slice(0,4):''))+' · '+(c.dataDays?(n===1?'tổng trong ngày':'trung bình tính trên '+c.dataDays+' ngày có ghi chép'):'chưa có ghi chép trong khoảng này');
   const K=(cls,l,v,u,dl,s2)=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${dl}<div class="s2">${s2}</div></div>`;
-  const per=n===1?'':' / ngày',vs=n===1?'hôm qua':'kỳ trước';
+  const per=n===1?'':' / ngày',vs=n===1?(R.isToday?'hôm qua':'ngày trước'):'kỳ trước';
   const dl=(a,b)=>delta(a,b,ok).replace('kỳ trước',vs);
   $('kpis').innerHTML=[
     K('f','Sữa bình + Milk'+per,Math.round(c.avg.ml),'ml',dl(c.avg.ml,p.avg.ml),c.mlFeeds?'mỗi cữ TB '+Math.round(c.ml/c.mlFeeds)+' ml':'&nbsp;'),
@@ -658,17 +671,17 @@ function renderSum(){
   const yr=n>31,rows=[...lastBuckets].reverse().map(b=>[b,yr?sumStats(b.days):dayStats(b.k)]);
   $('tblSum').textContent=yr?'Bảng số liệu từng tháng (tổng của tháng)':'Bảng số liệu từng ngày (giống sheet Tổng hợp)';
   $('sumTbl').innerHTML='<thead><tr><th>'+(yr?'Tháng':'Ngày')+'</th><th>Bú mẹ lần</th><th>Bú mẹ phút</th><th>Bình lần</th><th>Bình ml</th><th>Milk lần</th><th>Milk ml</th><th>Tổng ml</th><th>Tè</th><th>Ẻ</th><th>Ngủ giờ</th><th>Giấc</th></tr></thead><tbody>'+
-    rows.map(([b,s])=>`<tr class="${b.k===today||b.k===today.slice(0,7)?'today':''}"><td>${esc(b.full)}</td><td>${s.bmN}</td><td>${s.bm}</td><td>${s.bbN}</td><td>${s.bb}</td><td>${s.mkN}</td><td>${s.mk}</td><td>${s.ml}</td><td>${s.te}</td><td>${s.i}</td><td>${(s.sl/60).toFixed(1)}</td><td>${s.slN}</td></tr>`).join('')+'</tbody>';
-  renderPump(lastBuckets,yr,n);
+    rows.map(([b,s])=>`<tr class="${b.k===realToday||b.k===realToday.slice(0,7)?'today':''}"><td>${esc(b.full)}</td><td>${s.bmN}</td><td>${s.bm}</td><td>${s.bbN}</td><td>${s.bb}</td><td>${s.mkN}</td><td>${s.mk}</td><td>${s.ml}</td><td>${s.te}</td><td>${s.i}</td><td>${(s.sl/60).toFixed(1)}</td><td>${s.slN}</td></tr>`).join('')+'</tbody>';
+  renderPump(lastBuckets,yr,n,R);
   drawDash();
 }
-function renderPump(B,yr,n){
+function renderPump(B,yr,n,R){
   const st=B.map(b=>[b,sumStats(b.days)]),V=st.reduce((a,[,s])=>a+s.vat,0),Bt=st.reduce((a,[,s])=>a+s.bb,0),D=V-Bt;
   const rows=st.filter(([,s])=>s.vat||s.bb);
   if(!rows.length){$('pump').innerHTML='<div class="empty">Chưa có số liệu. Mỗi lần vắt sữa, bấm nút "Vắt sữa" ở dưới cùng và nhập số ml.</div>';return}
   const nb=st.reduce((a,[,s])=>a+s.bbN,0),feedAvg=nb?Math.round(Bt/nb):0;
   const dd=st.reduce((a,[,s])=>a+((s.vat||s.bb)?(yr?s.dd:1):0),0)||1,avgD=Math.round(D/dd);
-  let h=`<p class="bal">${n===1?'Hôm nay':'Trong '+esc(RANGE_TXT[n]||n+' ngày')}: vắt được <strong>${V.toLocaleString('vi-VN')} ml</strong>, bé ti bình <strong>${Bt.toLocaleString('vi-VN')} ml</strong>. `+
+  let h=`<p class="bal">${n===1?(R.isToday?'Hôm nay':'Ngày '+esc(viDate(R.end))):'Trong '+esc(R.lab)}: vắt được <strong>${V.toLocaleString('vi-VN')} ml</strong>, bé ti bình <strong>${Bt.toLocaleString('vi-VN')} ml</strong>. `+
     (D>=0?`<strong class="plus">Dư ${D.toLocaleString('vi-VN')} ml</strong>`:`<strong class="minus">Thiếu ${(-D).toLocaleString('vi-VN')} ml</strong>`)+
     (n===1?'':` (trung bình ${avgD>=0?'dư':'thiếu'} ${Math.abs(avgD)} ml/ngày`)+(feedAvg&&D!==0?(n===1?' (':', ')+'tương đương khoảng '+f1(Math.abs(D)/feedAvg)+' cữ bình '+feedAvg+' ml)':(n===1?'':')'))+'.</p>';
   const xOf=s=>yr?Math.round((s.vat-s.bb)/Math.max(1,s.dd)):s.vat-s.bb;
@@ -927,7 +940,8 @@ $('toToday').onclick=()=>go(ymd(new Date()));
 $('day').onchange=()=>{if($('day').value)go($('day').value)};
 const setTab=s=>{$('tabDay').setAttribute('aria-selected',s?'false':'true');$('tabSum').setAttribute('aria-selected',s?'true':'false');$('viewDay').hidden=s;$('viewSum').hidden=!s;if(!s)drawRibbon();else renderSum();try{localStorage.setItem('tab',s?'sum':'day')}catch(e){}};
 $('tabDay').onclick=()=>setTab(false);$('tabSum').onclick=()=>setTab(true);
-$('range').onchange=()=>{const n=Number($('range').value);ensureRange(addDays(ymd(new Date()),-(2*n-1)));renderSum()};
+const onRange=()=>{const R=rangeSel();ensureRange(addDays(R.end,-(2*R.n-1)));renderSum()};
+$('range').onchange=onRange;for(const id of ['rDay','rFrom','rTo'])$(id).onchange=onRange;
 try{if(localStorage.getItem('tab')==='sum')setTab(true)}catch(e){}
 
 /* ---------- toast ---------- */
@@ -937,10 +951,10 @@ $('toastUndo').onclick=async()=>{if(!lastDeleted)return;$('toast').hidden=true;a
 
 /* ---------- export ---------- */
 $('exp').onclick=async()=>{
-  const n=Number($('range').value),today=ymd(new Date()),start=addDays(today,-(n-1));
+  const R=rangeSel(),n=R.n,today=R.end,start=addDays(today,-(n-1));
   const q=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   const head=['Ngày','Giờ','Bú mẹ (phút)','Bú bình (ml)','Milk (ml)','Sữa vắt (ml)','Tè','Ẻ','Giờ ngủ','Giờ thức dậy','Thời lượng ngủ (phút)','Ghi chú'];
-  const rows=sorted().filter(e=>e.d>=start).map(e=>[e.d,e.t,e.bm||'',e.bb||'',e.mk||'',e.vat||'',e.te?'Có':'',e.i?'Có':'',e.ns,e.nd,dur(e.ns,e.nd)??'',e.note]);
+  const rows=sorted().filter(e=>e.d>=start&&e.d<=today).map(e=>[e.d,e.t,e.bm||'',e.bb||'',e.mk||'',e.vat||'',e.te?'Có':'',e.i?'Có':'',e.ns,e.nd,dur(e.ns,e.nd)??'',e.note]);
   const csv='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
   try{saveFile('nhat-ky-be-'+(baby?baby.name+'-':'')+start+'_'+today+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}))}catch(e){if(e?.code!=='dismissed')toast('Không tải được file.')}
 };
