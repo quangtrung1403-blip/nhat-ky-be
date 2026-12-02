@@ -154,6 +154,15 @@ grant execute on function public.new_invite_code(uuid) to authenticated;
 revoke all on function public.delete_my_account() from public, anon;
 grant execute on function public.delete_my_account() to authenticated;
 
+-- Quyền đọc/ghi cho người dùng đã đăng nhập (RLS vẫn giới hạn theo từng bé)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.babies, public.members, public.entries, public.schedules to authenticated;
+grant execute on function public.my_role(uuid) to authenticated;
+grant execute on function public.join_baby(text) to authenticated;
+grant execute on function public.new_invite_code(uuid) to authenticated;
+grant execute on function public.delete_my_account() to authenticated;
+notify pgrst, 'reload schema';
+
 -- Cập nhật ngay trên mọi máy trong gia đình
 do $$ begin
   begin alter publication supabase_realtime add table public.entries; exception when duplicate_object then null; end;
