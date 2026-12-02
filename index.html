@@ -12,6 +12,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Nhật ký bé">
+<script>
+// Hiện lỗi lên màn hình để dễ báo lỗi trên điện thoại
+(function(){var shown=0;function show(m){try{if(shown++>3)return;var d=document.getElementById('bootErr');if(!d){d=document.createElement('div');d.id='bootErr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#c62828;color:#fff;padding:10px 12px;border-radius:12px;font:13px/1.4 system-ui;white-space:pre-wrap;word-break:break-word';(document.body||document.documentElement).appendChild(d)}d.textContent+=(d.textContent?'\n':'')+'Lỗi: '+m}catch(e){}}
+window.addEventListener('error',function(e){show((e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||''))});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;show('promise: '+((r&&(r.message||r.name))||String(r)))});
+window.__showErr=show;})();
+</script>
 <script src="config.js"></script>
 <script src="lang.js"></script>
 <script src="i18n.js"></script>
@@ -1265,8 +1272,11 @@ if(!navigator.onLine)$('offline').hidden=false;
 const CFG=window.APP_CONFIG||{};
 if(!window.supabase||!CFG.SUPABASE_URL){showView('auth');$('aMsg').textContent='App chưa được cấu hình máy chủ.'}
 else{
-  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:async(name,timeout,fn)=>await fn()}});
+  let gotAuth=false;
+  setTimeout(async()=>{if(gotAuth)return;window.__showErr&&__showErr('Đăng nhập chưa phản hồi sau 8 giây, đang thử lại.');try{const {data}=await sb.auth.getSession();if(gotAuth)return;const u=data&&data.session&&data.session.user;if(u){gotAuth=true;me=u;loadBabies()}else{gotAuth=true;showView('auth')}}catch(e){showView('auth')}},8000);
   sb.auth.onAuthStateChange((ev,s)=>{
+    gotAuth=true;
     if(ev==='PASSWORD_RECOVERY'){recovering=true;showView('reset');return}
     if(recovering)return;
     const u=s&&s.user;
