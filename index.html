@@ -13,6 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Nhật ký bé">
 <script src="config.js"></script>
+<script src="lang.js"></script>
+<script src="i18n.js"></script>
 <script src="vendor/supabase-2.45.4.js"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -193,6 +195,7 @@ body.off{padding-bottom:0}
 <div class="offline" id="offline" hidden>Mất mạng: chưa lưu được thay đổi mới</div>
 
 <section class="gate" id="gAuth" hidden>
+  <div style="display:flex;justify-content:flex-end"><select class="langsel" aria-label="Ngôn ngữ"></select></div>
   <h1>Nhật ký của bé</h1>
   <p class="sub">Ghi lại ăn, ngủ, tè, ẻ của bé và chia sẻ với cả gia đình.</p>
   <form class="card" id="authForm" autocomplete="on">
@@ -240,7 +243,7 @@ body.off{padding-bottom:0}
     <h2 id="mTitle">Cài đặt</h2>
     <p class="sub" id="mUser"></p>
     <h3>Bé</h3>
-    <div class="babysel" id="mBabies"></div>
+    <div class="babysel" id="mBabies" translate="no"></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="mAddBaby">+ Thêm bé</button><button class="btn" id="mEditBaby">Sửa tên, ngày sinh</button></div>
     <form id="mEditBox" hidden style="margin-top:8px"><div class="grid2"><label>Tên bé<input id="ebName" maxlength="60" required></label><label>Ngày sinh<input type="date" id="ebBirth"></label></div><button class="btn pri" type="submit" style="margin-top:8px">Lưu</button></form>
     <h3>Mời người nhà cùng ghi</h3>
@@ -253,6 +256,8 @@ body.off{padding-bottom:0}
     <p class="ok" id="mImpMsg"></p>
     <h3>Cài app lên điện thoại</h3>
     <div id="mInstall"></div>
+    <h3>Ngôn ngữ</h3>
+    <select class="langsel" aria-label="Ngôn ngữ"></select>
     <h3>Tài khoản</h3>
     <div class="row"><button class="btn" id="mOut">Đăng xuất</button><button class="btn del" id="mDelAcc">Xóa tài khoản</button></div>
     <p class="legal"><a href="privacy.html" target="_blank">Chính sách bảo mật</a></p>
@@ -261,7 +266,7 @@ body.off{padding-bottom:0}
 </div>
 
 <header class="band">
-  <div><h1 id="babyName">Nhật ký của bé</h1><div class="babysel" id="hBabies" hidden></div><p class="sub" id="sub">Ăn, ngủ, tè, ẻ trong ngày</p></div>
+  <div><h1 id="babyName">Nhật ký của bé</h1><div class="babysel" id="hBabies" translate="no" hidden></div><p class="sub" id="sub">Ăn, ngủ, tè, ẻ trong ngày</p></div>
   <div class="hdr"><div class="tabs" role="tablist">
     <button class="tab" id="tabDay" role="tab" aria-selected="true">Theo ngày</button>
     <button class="tab" id="tabSum" role="tab" aria-selected="false">Tổng hợp</button>
@@ -377,9 +382,10 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
 const toMin=t=>{if(!t)return null;const[a,b]=t.split(':').map(Number);return a*60+b};
 const dur=(s,e)=>{const a=toMin(s),b=toMin(e);if(a==null||b==null)return null;return ((b-a)%1440+1440)%1440};
-const fmtDur=m=>m==null?'':(m>=60?Math.floor(m/60)+' giờ '+(m%60?pad(m%60)+'p':''):m+' phút');
+const T=(k,...a)=>(window.I18N?I18N.tr(k):k).replace(/\{(\d+)\}/g,(x,i)=>a[i]??x);
+const fmtDur=m=>m==null?'':(m>=60?(m%60?T('{0} giờ {1}p',Math.floor(m/60),pad(m%60)):T('{0} giờ',Math.floor(m/60))):T('{0} phút',m));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const viDate=s=>{const d=new Date(s+'T12:00');const w=['CN','T2','T3','T4','T5','T6','T7'][d.getDay()];return w+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const viDate=s=>{const d=new Date(s+'T12:00');if(window.I18N&&I18N.lang!=='vi')return new Intl.DateTimeFormat(I18N.locale(),{weekday:'short',day:'2-digit',month:'2-digit'}).format(d);const w=['CN','T2','T3','T4','T5','T6','T7'][d.getDay()];return w+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
 const num=v=>{const n=Number(v);return v===''||v==null||!isFinite(n)||n<=0?0:Math.round(n)};
 
 let db=null,coll=null,unsub=null,entries=[],loaded=false,canWrite=true,from=null,day=ymd(new Date()),editing=null,lastDeleted=null;
@@ -476,9 +482,9 @@ function render(){
   const os=openSleep();
   let s='';
   if(!db) s='Đang mở dữ liệu…';
-  else if(os){const m=Math.round((now-new Date(os.d+'T'+os.ns))/60000);s=`Bé đang ngủ từ <strong>${esc(os.ns)}</strong> (${esc(fmtDur(Math.max(0,m)))}).`}
-  if(db&&lastFeed){const m=Math.round((now-new Date(lastFeed.d+'T'+lastFeed.t))/60000);if(m>=0&&m<2880)s+=` Lần bú gần nhất: <strong>${esc(lastFeed.t)}</strong>, cách đây ${esc(fmtDur(m))}.`}
-  if(!canWrite)s+=' Bạn chỉ có quyền xem.';
+  else if(os){const m=Math.round((now-new Date(os.d+'T'+os.ns))/60000);s=T('Bé đang ngủ từ {0} ({1}).',`<strong>${esc(os.ns)}</strong>`,esc(fmtDur(Math.max(0,m))))}
+  if(db&&lastFeed){const m=Math.round((now-new Date(lastFeed.d+'T'+lastFeed.t))/60000);if(m>=0&&m<2880)s+=' '+T('Lần bú gần nhất: {0}, cách đây {1}.',`<strong>${esc(lastFeed.t)}</strong>`,esc(fmtDur(m)))}
+  if(!canWrite)s+=' '+T('Bạn chỉ có quyền xem.');
   $('status').innerHTML=s;
   const q=$('qSleep');q.textContent=os?'Bé dậy ('+os.ns+')':'Bé ngủ';q.classList.toggle('sleeping',!!os);
   // list
@@ -491,7 +497,7 @@ function render(){
     if(e.vat>0)t.push(`<span class="tag v">Vắt ${e.vat} ml</span>`);
     if(e.te)t.push('<span class="tag p">Tè</span>');
     if(e.i)t.push('<span class="tag o">Ẻ</span>');
-    if(e.ns)t.push(`<span class="tag s">Ngủ ${esc(e.ns)} → ${e.nd?esc(e.nd)+' · '+esc(fmtDur(dur(e.ns,e.nd))):'đang ngủ'}</span>`);
+    if(e.ns)t.push(`<span class="tag s">${e.nd?T('Ngủ {0} → {1} · {2}',esc(e.ns),esc(e.nd),esc(fmtDur(dur(e.ns,e.nd)))):T('Ngủ {0} → đang ngủ',esc(e.ns))}</span>`);
     if(e.note)t.push(`<span class="note">${esc(e.note)}</span>`);
     return `<li data-id="${esc(e.id)}"><span class="tm">${esc(e.t)}</span><span class="what">${t.join('')}</span><span aria-hidden="true" style="color:var(--mute)">›</span></li>`;
   }).join(''):`<li class="empty" style="display:block;cursor:default">${loaded||!db?'Chưa có ghi chép nào cho ngày này. Bấm các nút ở dưới cùng để ghi nhanh.':'Đang tải…'}</li>`;
@@ -640,8 +646,8 @@ function renderSum(){
   $('kpis').innerHTML=[
     K('f','Sữa bình + Milk'+per,Math.round(c.avg.ml),'ml',dl(c.avg.ml,p.avg.ml),c.mlFeeds?'mỗi cữ TB '+Math.round(c.ml/c.mlFeeds)+' ml':'&nbsp;'),
     K('f','Bú mẹ'+per,Math.round(c.avg.bm),'phút',dl(c.avg.bm,p.avg.bm),f1(c.avg.bmN)+' lần'+(n===1?'':' mỗi ngày')),
-    K('f','Số cữ bú'+per,f1(c.avg.feeds),'cữ',dl(c.avg.feeds,p.avg.feeds),c.gap?'cách nhau TB '+esc(fmtDur(c.gap)):'&nbsp;'),
-    K('s','Ngủ'+per,f1(c.avg.sl/60),'giờ',dl(c.avg.sl,p.avg.sl),c.longest?'giấc dài nhất '+esc(fmtDur(c.longest)):'&nbsp;'),
+    K('f','Số cữ bú'+per,f1(c.avg.feeds),'cữ',dl(c.avg.feeds,p.avg.feeds),c.gap?T('cách nhau TB {0}',esc(fmtDur(c.gap))):'&nbsp;'),
+    K('s','Ngủ'+per,f1(c.avg.sl/60),'giờ',dl(c.avg.sl,p.avg.sl),c.longest?T('giấc dài nhất {0}',esc(fmtDur(c.longest))):'&nbsp;'),
     K('p','Tè'+per,f1(c.avg.te),'lần',dl(c.avg.te,p.avg.te),'tổng '+c.te+' lần'),
     K('o','Ẻ'+per,f1(c.avg.i),'lần',dl(c.avg.i,p.avg.i),'tổng '+c.i+' lần')
   ].join('');
@@ -721,7 +727,7 @@ function renderSched(){
   const chips=sl.map((x,k)=>{const t=x.getTime(),done=ft.some(f=>Math.abs(f-t)<=half);const cls=(done?'done':(nx&&t===nx.getTime())?'next':t<now?'miss':'')+(t>=nStart?' nt':'');
     return `<span class="slot ${cls}" title="Cữ ${k+1}">${done?'✓ ':''}${esc(hm(x))}${ymd(x)!==day?'<small>+1</small>':''}</span>`}).join('');
   let head='';
-  if(nx){const m=Math.max(0,Math.round((nx-now)/6e4));head=`<div class="nextfeed"><span>Cữ tiếp theo</span><b>${esc(hmD(nx))}</b><span>còn ${esc(fmtDur(m))}</span></div>`}
+  if(nx){const m=Math.max(0,Math.round((nx-now)/6e4));head=`<div class="nextfeed"><span>Cữ tiếp theo</span><b>${esc(hmD(nx))}</b><span>${T('còn {0}',esc(fmtDur(m)))}</span></div>`}
   const info=(sc.first?`Ban ngày: cữ đầu ${esc(sc.first)}, mỗi ${esc(f1(sc.every/60))} giờ`:'Ban ngày: chưa đặt')+' · '+(sc.nFirst?`Ban đêm: từ ${esc(sc.nFirst)}, mỗi ${esc(f1(sc.nEvery/60))} giờ`:'Ban đêm: sẽ hỏi khi ghi cữ bú đầu tiên sau 20h');
   el.innerHTML=`<div class="schedtop"><div><h3>Lịch cữ bú${day!==window.__vd?' (đêm của '+esc(viDate(day))+')':''}</h3><p class="hint" style="margin:0">${info}<br>✓ là đã ghi cữ bú gần giờ đó, viền xanh là cữ ban đêm</p></div>${head}</div>
   <div class="slots">${chips}</div>${fix}
@@ -771,8 +777,8 @@ function checkAlarm(){
   alerted[key]=1;
   $('alarmTxt').textContent='Đến giờ cho bé bú (cữ '+hm(due)+')';$('alarm').hidden=false;
   if(soundOK)beep();try{navigator.vibrate?.([300,150,300])}catch(e){}
-  try{if('Notification' in window&&Notification.permission==='granted')new Notification('Nhật ký của bé',{body:'Đến giờ cho bé bú (cữ '+hm(due)+')'})}catch(e){}
-  try{document.title='⏰ Đến giờ bú!'}catch(e){}
+  try{if('Notification' in window&&Notification.permission==='granted')new Notification(I18N.tr('Nhật ký của bé'),{body:I18N.tr('Đến giờ cho bé bú (cữ '+hm(due)+')')})}catch(e){}
+  try{document.title='⏰ '+I18N.tr('Đến giờ bú!')}catch(e){}
 }
 function renderCal(d){
   const now=Date.now(),sl=slotsOf(d).filter(x=>x.getTime()>now),b=$('calBox');
@@ -897,7 +903,7 @@ document.querySelectorAll('[data-q]').forEach(b=>b.onclick=async()=>{
   if(k==='te'||k==='i'){openForm(null,null,'te');$(k==='te'?'fTe':'fI').setAttribute('aria-pressed','true');return}
   openForm(null,MODES[k][1],k);
 });
-$('alarmOff').onclick=()=>{$('alarm').hidden=true;try{document.title='Nhật ký của bé'}catch(e){}};
+$('alarmOff').onclick=()=>{$('alarm').hidden=true;try{document.title=I18N.tr('Nhật ký của bé')}catch(e){}};
 $('alarmFeed').onclick=()=>{$('alarmOff').onclick();day=ymd(new Date());openForm(null,'fBb','bb')};
 for(const id of ['fD','fT'])for(const ev of ['input','change','blur'])$(id).addEventListener(ev,()=>updSchedField());
 function needPh(p,d,t,feed){t=t||'';return feed&&t>=p.lo&&t<p.hi&&!(scheds[d]&&scheds[d][p.f])&&!entries.some(e=>e.d===d&&isFeed(e)&&e.t>=p.lo&&e.t<p.hi&&(!editing||e.id!==editing.id))}
@@ -908,7 +914,7 @@ $('qAdd').onclick=()=>{if(needDb())openForm(null,'fT')};
 $('qSleep').onclick=async()=>{
   if(!needDb())return;if(!canWrite)return toast('Bạn chỉ có quyền xem.');
   const now=new Date(),os=openSleep();
-  if(os){const e={...os};delete e.id;e.nd=hm(now);e.at=Date.now();await save(coll.doc(os.id),e,'Bé dậy lúc '+hm(now)+' · ngủ '+fmtDur(dur(e.ns,e.nd)))}
+  if(os){const e={...os};delete e.id;e.nd=hm(now);e.at=Date.now();await save(coll.doc(os.id),e,T('Bé dậy lúc {0} · ngủ {1}',hm(now),fmtDur(dur(e.ns,e.nd))))}
   else await save(coll.doc(),{d:ymd(now),t:hm(now),bm:0,bb:0,mk:0,te:false,i:false,ns:hm(now),nd:'',note:'',at:Date.now()},'Bắt đầu ngủ lúc '+hm(now));
   day=ymd(now);render();
 };
@@ -960,8 +966,8 @@ function showView(v){
 function renderHeader(){
   if(!baby)return;
   const age=ageOf(baby.birth);
-  $('babyName').innerHTML=esc(baby.name)+(age?` <small style="font-size:.45em;color:var(--mute);font-weight:800;letter-spacing:0">${esc(age)}</small>`:'');
-  document.title='Nhật ký của '+baby.name;
+  $('babyName').innerHTML='<span translate="no">'+esc(baby.name)+'</span>'+(age?` <small style="font-size:.45em;color:var(--mute);font-weight:800;letter-spacing:0">${esc(age)}</small>`:'');
+  document.title=I18N.tr('Nhật ký của bé')+' · '+baby.name;
   const hb=$('hBabies');
   hb.hidden=myBabies.length<2;
   hb.innerHTML=myBabies.map(b=>`<button class="bchip" data-b="${esc(b.id)}" aria-pressed="${b.id===baby.id}">${esc(b.name)}</button>`).join('');
@@ -1127,7 +1133,7 @@ $('mEditBox').onsubmit=async ev=>{
   Object.assign(baby,{name,birth});lsSet('babies',JSON.stringify(myBabies));renderHeader();openMenu();toast('Đã lưu');
 };
 async function shareInvite(){
-  const text=`Mời bạn cùng ghi nhật ký của bé ${baby.name}. Mở ${APP_URL()} , tạo tài khoản, chọn "Có mã mời" và nhập mã: ${baby.invite_code}`;
+  const text=I18N.tr('Mời bạn cùng ghi nhật ký của bé {a}. Mở {b} , tạo tài khoản, chọn "Có mã mời" và nhập mã: {c}').replace('{a}',baby.name).replace('{b}',APP_URL()).replace('{c}',baby.invite_code);
   try{if(navigator.share){await navigator.share({title:'Nhật ký của bé',text});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);toast('Đã sao chép lời mời, dán vào Zalo hoặc tin nhắn để gửi.')}catch(e){toast('Mã mời: '+baby.invite_code)}
 }
@@ -1231,6 +1237,7 @@ $('mFile').onchange=async()=>{
 };
 
 /* ---------- boot ---------- */
+I18N.start();
 render();
 setInterval(()=>{if($('ov').hidden&&baby)render()},60000);
 if(!navigator.onLine)$('offline').hidden=false;
