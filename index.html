@@ -26,7 +26,9 @@
    COLOUR white ground, night blue for sleep (dominant), warm milk orange for feeds, leaf green / mustard for diapers
    TYPE Nunito 900 display + Nunito text (rounded, full Vietnamese)
    LAYOUT laptop: title row, ribbon full width, tiles + quick buttons, then entries list | summary; phone: stacked, quick bar sticky at bottom */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1020);--ink:light-dark(#1b1f33,#eef0fa);--mute:light-dark(#5d6380,#a3a8c4);--line:light-dark(#e4e6f0,#262b45);--panel:light-dark(#f4f5fb,#151a30);--sleep:light-dark(#3346c9,#7d8cff);--sleepbg:light-dark(#e6e9ff,#1d2453);--feed:light-dark(#e2701e,#ffa25c);--feedbg:light-dark(#fff0e3,#3a2414);--feed2:light-dark(#f6b98a,#9a5a2a);--pump:light-dark(#7b3fc4,#c39bff);--pee:light-dark(#1f9d6b,#4fd39d);--poo:light-dark(#b08400,#f0c53a);--danger:light-dark(#c62828,#ff7b7b)}
+:root{color-scheme:light;--bg:#ffffff;--ink:#1b1f33;--mute:#5d6380;--line:#e4e6f0;--panel:#f4f5fb;--sleep:#3346c9;--sleepbg:#e6e9ff;--feed:#e2701e;--feedbg:#fff0e3;--feed2:#f6b98a;--pump:#7b3fc4;--pee:#1f9d6b;--poo:#b08400;--danger:#c62828;--peebg:#e1f3ec;--poobg:#f5eed6;--pumpbg:#efe7f8;--dangerbg:#f9e5e5;--danger7:#fcf0f0;--quickbg:rgba(255,255,255,.92)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1020;--ink:#eef0fa;--mute:#a3a8c4;--line:#262b45;--panel:#151a30;--sleep:#7d8cff;--sleepbg:#1d2453;--feed:#ffa25c;--feedbg:#3a2414;--feed2:#9a5a2a;--pump:#c39bff;--pee:#4fd39d;--poo:#f0c53a;--danger:#ff7b7b;--peebg:#13302a;--poobg:#33301c;--pumpbg:#2a2448;--dangerbg:#3a1e2b;--danger7:#1d1426;--quickbg:rgba(13,16,32,.92)}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1020;--ink:#eef0fa;--mute:#a3a8c4;--line:#262b45;--panel:#151a30;--sleep:#7d8cff;--sleepbg:#1d2453;--feed:#ffa25c;--feedbg:#3a2414;--feed2:#9a5a2a;--pump:#c39bff;--pee:#4fd39d;--poo:#f0c53a;--danger:#ff7b7b;--peebg:#13302a;--poobg:#33301c;--pumpbg:#2a2448;--dangerbg:#3a1e2b;--danger7:#1d1426;--quickbg:rgba(13,16,32,.92)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -67,10 +69,10 @@ svg text{font:700 12px Nunito,sans-serif;fill:var(--mute)}
 .what{display:flex;flex-wrap:wrap;gap:6px}
 .tag{font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px;white-space:nowrap}
 .tag.f{background:var(--feedbg);color:var(--feed)}.tag.s{background:var(--sleepbg);color:var(--sleep)}
-.tag.p{background:color-mix(in srgb,var(--pee) 15%,transparent);color:var(--pee)}.tag.o{background:color-mix(in srgb,var(--poo) 18%,transparent);color:var(--poo)}
+.tag.p{background:var(--peebg);background:color-mix(in srgb,var(--pee) 15%,transparent);color:var(--pee)}.tag.o{background:var(--poobg);background:color-mix(in srgb,var(--poo) 18%,transparent);color:var(--poo)}
 .note{color:var(--mute);font-size:14px;width:100%}
 .empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:16px}
-.quick{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.quick{position:fixed;left:0;right:0;bottom:0;background:var(--quickbg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
 .quick .in{max-width:1240px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .chip{flex:0 0 auto;min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:800;white-space:nowrap}
 .chip.f{color:var(--feed)}.chip.s{color:var(--sleep)}.chip.p{color:var(--pee)}.chip.o{color:var(--poo)}
@@ -93,11 +95,11 @@ select{font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px 
 .btn.del{color:var(--danger)}
 .ov{position:fixed;inset:0;background:rgba(10,12,30,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
 @media(min-width:700px){.ov{align-items:center}}
-.sheet{background:var(--bg);width:min(560px,100%);max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet{background:var(--bg);width:min(560px,100%);max-height:92vh;max-height:92svh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
 @media(min-width:700px){.sheet{border-radius:22px}}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.chip.v{color:var(--pump)}.tag.v{background:color-mix(in srgb,var(--pump) 14%,transparent);color:var(--pump)}.tile.v b{color:var(--pump)}
+.chip.v{color:var(--pump)}.tag.v{background:var(--pumpbg);background:color-mix(in srgb,var(--pump) 14%,transparent);color:var(--pump)}.tile.v b{color:var(--pump)}
 .schedtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:start}
 .nextfeed{background:var(--feed);color:#fff;border-radius:14px;padding:8px 14px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
 .nextfeed b{font-size:30px;font-weight:900}.nextfeed span{font-size:13px;font-weight:800}
@@ -112,9 +114,9 @@ select{font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px 
 .alarm{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:var(--feed);color:#fff;border-radius:16px;padding:14px 16px;z-index:30;display:flex;flex-wrap:wrap;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .alarm b{flex:1 1 200px;font-size:18px}
 .alarm button{min-height:44px;border-radius:12px;border:0;padding:0 14px;font-weight:900;background:#fff;color:var(--feed)}
-.warn{margin-top:12px;padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--danger) 12%,var(--bg));border:1.5px solid var(--danger);font-weight:700}
+.warn{margin-top:12px;padding:12px 16px;border-radius:14px;background:var(--dangerbg);background:color-mix(in srgb,var(--danger) 12%,var(--bg));border:1.5px solid var(--danger);font-weight:700}
 .warn b{color:var(--danger)}
-.brow.w{background:color-mix(in srgb,var(--danger) 7%,transparent)}
+.brow.w{background:var(--danger7);background:color-mix(in srgb,var(--danger) 7%,transparent)}
 .bal{font-size:17px;margin:6px 0 10px}.bal strong{font-size:22px;font-weight:900}
 .plus{color:var(--pee)}.minus{color:var(--danger)}
 .brow{display:grid;grid-template-columns:4.8em 4.2em 4.2em minmax(0,1fr) 5.2em;gap:8px;align-items:center;font-size:14px;padding:4px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -672,7 +674,7 @@ function renderSum(){
   const hrs=Array(24).fill(0),set=new Set(days);
   for(const e of entries)if(set.has(e.d)&&isFeed(e)){const h=Number((e.t||'').slice(0,2));if(h>=0&&h<24)hrs[h]++}
   const hm2=Math.max(1,...hrs);
-  $('cHours').innerHTML=hrs.map((v,h)=>`<div><b style="background:color-mix(in srgb,var(--feed) ${Math.round(v/hm2*85)}%,var(--panel))">${v||''}</b>${h}h</div>`).join('');
+  $('cHours').innerHTML=hrs.map((v,h)=>`<div><b style="background:rgba(226,112,30,${(v/hm2*.85+.08).toFixed(2)});background:color-mix(in srgb,var(--feed) ${Math.round(v/hm2*85)}%,var(--panel))">${v||''}</b>${h}h</div>`).join('');
   const yr=n>31,rows=[...lastBuckets].reverse().map(b=>[b,yr?sumStats(b.days):dayStats(b.k)]);
   $('tblSum').textContent=yr?'Bảng số liệu từng tháng (tổng của tháng)':'Bảng số liệu từng ngày (giống sheet Tổng hợp)';
   $('sumTbl').innerHTML='<thead><tr><th>'+(yr?'Tháng':'Ngày')+'</th><th>Bú mẹ lần</th><th>Bú mẹ phút</th><th>Bình lần</th><th>Bình ml</th><th>Milk lần</th><th>Milk ml</th><th>Tổng ml</th><th>Tè</th><th>Ẻ</th><th>Ngủ giờ</th><th>Giấc</th></tr></thead><tbody>'+
