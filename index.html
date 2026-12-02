@@ -1021,7 +1021,7 @@ async function loadBabies(pick){
   const {data,error}=await sb.from('members').select('role,babies(id,name,birth,invite_code,created_by)').eq('user_id',me.id);
   if(error){
     let cached=[];try{cached=JSON.parse(lsGet('babies')||'[]')}catch(e){}
-    if(!cached.length){showView('app');$('status').textContent='Không kết nối được máy chủ. Kiểm tra mạng rồi mở lại app.';return}
+    if(!cached.length){showView('app');$('status').textContent=T('Không kết nối được máy chủ. Kiểm tra mạng rồi mở lại app.')+' ['+[error.code,error.message,error.hint].filter(Boolean).join(' | ')+']';return}
     myBabies=cached;
   }else{
     myBabies=data.filter(r=>r.babies).map(r=>({...r.babies,role:r.role})).sort((a,b)=>a.name.localeCompare(b.name,'vi'));
