@@ -609,14 +609,16 @@ let lastBuckets=[],lastDays=[];
 const RANGE_TXT={1:'hôm nay',7:'1 tuần',30:'1 tháng',365:'1 năm'};
 function rangeSel(){
   const v=$('range').value,t=ymd(new Date());
-  $('rDay').hidden=v!=='1';$('rCustom').hidden=v!=='c';
-  if(v==='1'){if(!$('rDay').value)$('rDay').value=t;const e=$('rDay').value||t;return {n:1,end:e,isToday:e===t,lab:e===t?'hôm nay':viDate(e)}}
+  $('rDay').hidden=v==='c';$('rCustom').hidden=v!=='c';
+  if(!$('rDay').value)$('rDay').value=t;
+  const e=v==='c'?t:($('rDay').value||t);
+  if(v==='1')return {n:1,end:e,isToday:e===t,lab:e===t?'hôm nay':viDate(e)};
   if(v==='c'){
     if(!$('rTo').value)$('rTo').value=t;if(!$('rFrom').value)$('rFrom').value=addDays($('rTo').value,-6);
     let a=$('rFrom').value,b=$('rTo').value;if(a>b){[a,b]=[b,a];$('rFrom').value=a;$('rTo').value=b}
     const n=Math.min(3660,dBetween(a,b)+1);return {n,end:b,isToday:false,lab:n+' ngày'};
   }
-  const n=Number(v);return {n,end:t,isToday:true,lab:RANGE_TXT[n]||n+' ngày'};
+  const n=Number(v);return {n,end:e,isToday:e===t,lab:RANGE_TXT[n]||n+' ngày'};
 }
 function bucketsFor(days){
   if(days.length<=31)return days.map(d=>({k:d,lab:ddmm(d),full:viDate(d),days:[d]}));
