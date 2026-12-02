@@ -300,6 +300,7 @@ body.off{padding-bottom:0}
     <div class="tools">
       <select id="range" aria-label="Khoảng thời gian"><option value="1">1 ngày</option><option value="7" selected>1 tuần</option><option value="30">1 tháng</option><option value="365">1 năm</option><option value="c">Tùy chọn từ ngày đến ngày</option></select>
       <input type="date" id="rDay" aria-label="Ngày xem" hidden style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px">
+      <span id="rRange" style="font-weight:800;flex-basis:100%"></span>
       <span id="rCustom" hidden style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="date" id="rFrom" aria-label="Từ ngày" style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px">–<input type="date" id="rTo" aria-label="Đến ngày" style="font:inherit;font-weight:700;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px"></span>
       <button class="btn" id="exp">Tải file Excel (CSV)</button>
     </div>
@@ -654,6 +655,8 @@ function renderSum(){
   lastDays=days;lastBuckets=bucketsFor(days);
   const c=periodStats(days),p=periodStats(prev),ok=p.dataDays>0;
   $('rngTxt').textContent=R.lab;
+  {const fd=d=>(window.I18N&&I18N.lang!=='vi')?new Intl.DateTimeFormat(I18N.locale(),{weekday:'short',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d+'T12:00')):viDate(d)+'/'+d.slice(0,4);
+   $('rRange').textContent=n===1?fd(today):T('Từ {0} đến {1}',fd(days[0]),fd(today));}
   $('dashSub').textContent=(n===1?viDate(today):ddmm(days[0])+(n>31||days[0].slice(0,4)!==today.slice(0,4)?'/'+days[0].slice(0,4):'')+' đến '+ddmm(today)+(days[0].slice(0,4)!==today.slice(0,4)?'/'+today.slice(0,4):''))+' · '+(c.dataDays?(n===1?'tổng trong ngày':'trung bình tính trên '+c.dataDays+' ngày có ghi chép'):'chưa có ghi chép trong khoảng này');
   const K=(cls,l,v,u,dl,s2)=>`<div class="kpi ${cls}"><div class="l">${l}</div><div class="v">${v}<small>${u}</small></div>${dl}<div class="s2">${s2}</div></div>`;
   const per=n===1?'':' / ngày',vs=n===1?(R.isToday?'hôm qua':'ngày trước'):'kỳ trước';

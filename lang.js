@@ -373,7 +373,8 @@ window.LANG_DICT={
 "{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2} to {3}/{4}/{5} · averages over {6} days with entries",
 "{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2} to {3}/{4}/{5} · no entries in this period",
 "Trong {0} ngày: vắt được": "Over {0} days: pumped",
-"Ngày {s}: vắt được": "{s}: pumped"
+"Ngày {s}: vắt được": "{s}: pumped",
+"Từ {0} đến {1}": "From {0} to {1}"
 },
 "ja": {
 "Mất mạng: chưa lưu được thay đổi mới": "オフライン：新しい変更はまだ保存されていません",
@@ -748,7 +749,8 @@ window.LANG_DICT={
 "{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2}〜{3}/{4}/{5} · 記録のある{6}日間の平均",
 "{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2}〜{3}/{4}/{5} · この期間の記録はありません",
 "Trong {0} ngày: vắt được": "{0}日間：搾乳",
-"Ngày {s}: vắt được": "{s}：搾乳"
+"Ngày {s}: vắt được": "{s}：搾乳",
+"Từ {0} đến {1}": "{0}〜{1}"
 },
 "zh": {
 "Mất mạng: chưa lưu được thay đổi mới": "网络已断开：新的更改尚未保存",
@@ -1123,6 +1125,7 @@ window.LANG_DICT={
 "{0}/{1}/{2} đến {3}/{4}/{5} · trung bình tính trên {6} ngày có ghi chép": "{0}/{1}/{2} 至 {3}/{4}/{5} · 按 {6} 天有记录的日子平均",
 "{0}/{1}/{2} đến {3}/{4}/{5} · chưa có ghi chép trong khoảng này": "{0}/{1}/{2} 至 {3}/{4}/{5} · 此期间没有记录",
 "Trong {0} ngày: vắt được": "{0}天内：吸奶",
-"Ngày {s}: vắt được": "{s}：吸奶"
+"Ngày {s}: vắt được": "{s}：吸奶",
+"Từ {0} đến {1}": "从 {0} 到 {1}"
 }
 };
