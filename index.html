@@ -386,7 +386,7 @@ body.off{padding-bottom:0}
 <div class="toast" id="toast" hidden><span id="toastTxt"></span><button id="toastUndo" hidden>Hoàn tác</button></div>
 
 <script>
-{
+(function(){
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1285,7 +1285,7 @@ else{
   });
 }
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-}
+})();
 </script>
 
 </body></html>
