@@ -78,6 +78,11 @@ svg text{font:700 12px Nunito,sans-serif;fill:var(--mute)}
 .tag.f{background:var(--feedbg);color:var(--feed)}.tag.s{background:var(--sleepbg);color:var(--sleep)}
 .tag.p{background:var(--peebg);background:color-mix(in srgb,var(--pee) 15%,transparent);color:var(--pee)}.tag.o{background:var(--poobg);background:color-mix(in srgb,var(--poo) 18%,transparent);color:var(--poo)}
 .note{color:var(--mute);font-size:14px;width:100%}
+.filt{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.fchip{min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:15px;font-weight:800;white-space:nowrap}
+.fchip b{margin-left:6px;color:var(--mute);font-variant-numeric:tabular-nums}
+.fchip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.fchip[aria-pressed=true] b{color:inherit}
 .empty{padding:28px 16px;text-align:center;color:var(--mute);border:1.5px dashed var(--line);border-radius:16px}
 .quick{position:fixed;left:0;right:0;bottom:0;background:var(--quickbg);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
 .quick .in{max-width:1240px;margin:0 auto;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -300,6 +305,7 @@ body.off{padding-bottom:0}
   <p class="status" id="status"></p>
   <div class="card sched" id="sched" style="margin-top:14px"></div>
   <h2 style="margin-top:22px">Các lần ghi trong ngày</h2>
+  <div class="filt" id="filt" role="group" aria-label="Lọc các lần ghi" hidden></div>
   <ul class="list" id="list"></ul>
 </section>
 
@@ -499,8 +505,25 @@ function render(){
   if(!canWrite)s+=' '+T('Bạn chỉ có quyền xem.');
   $('status').innerHTML=s;
   const q=$('qSleep');q.textContent=os?'Bé dậy ('+os.ns+')':'Bé ngủ';q.classList.toggle('sleeping',!!os);
-  // list
-  const es=all.filter(e=>e.d===day).reverse();
+  renderList();
+  drawRibbon();
+  renderSum();
+}
+
+/* ---------- danh sách lần ghi + bộ lọc theo loại ---------- */
+const FILTERS=[
+  ['bm','Bú mẹ',e=>e.bm>0],['bb','Bú bình',e=>e.bb>0],['mk','Milk',e=>e.mk>0],['vat','Vắt sữa',e=>e.vat>0],
+  ['te','Tè',e=>e.te],['i','Ẻ',e=>e.i],['sleep','Ngủ',e=>!!e.ns],['note','Ghi chú',e=>!!e.note]
+];
+const filt=new Set(); // rỗng = hiện tất cả; chọn nhiều loại = hiện lần ghi có ít nhất một loại
+const inFilt=e=>!filt.size||FILTERS.some(([k,,f])=>filt.has(k)&&f(e));
+function renderList(){
+  const de=sorted().filter(e=>e.d===day).reverse(),es=de.filter(inFilt);
+  // chỉ hiện loại có trong ngày, và loại đang chọn để còn bỏ chọn được
+  const chips=FILTERS.map(([k,l,f])=>[k,l,de.filter(f).length]).filter(([k,,n])=>n||filt.has(k));
+  $('filt').hidden=!de.length;
+  $('filt').innerHTML=[['','Tất cả',de.length],...chips].map(([k,l,n])=>
+    `<button type="button" class="fchip" data-f="${k}" aria-pressed="${k?filt.has(k):!filt.size}"><span>${l}</span><b>${n}</b></button>`).join('');
   $('list').innerHTML=es.length?es.map(e=>{
     const t=[];
     if(e.bm>0)t.push(`<span class="tag f">Bú mẹ ${e.bm} phút</span>`);
@@ -512,10 +535,14 @@ function render(){
     if(e.ns)t.push(`<span class="tag s">${e.nd?T('Ngủ {0} → {1} · {2}',esc(e.ns),esc(e.nd),esc(fmtDur(dur(e.ns,e.nd)))):T('Ngủ {0} → đang ngủ',esc(e.ns))}</span>`);
     if(e.note)t.push(`<span class="note">${esc(e.note)}</span>`);
     return `<li data-id="${esc(e.id)}"><span class="tm">${esc(e.t)}</span><span class="what">${t.join('')}</span><span aria-hidden="true" style="color:var(--mute)">›</span></li>`;
-  }).join(''):`<li class="empty" style="display:block;cursor:default">${loaded||!db?'Chưa có ghi chép nào cho ngày này. Bấm các nút ở dưới cùng để ghi nhanh.':'Đang tải…'}</li>`;
-  drawRibbon();
-  renderSum();
+  }).join(''):`<li class="empty" style="display:block;cursor:default">${de.length?'Không có lần ghi nào thuộc loại đã chọn trong ngày này.':loaded||!db?'Chưa có ghi chép nào cho ngày này. Bấm các nút ở dưới cùng để ghi nhanh.':'Đang tải…'}</li>`;
 }
+$('filt').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-f]');if(!b)return;const k=b.dataset.f;
+  if(!k)filt.clear();else if(!filt.delete(k))filt.add(k);
+  renderList();
+  const n=$('filt').querySelector(`[data-f="${k}"]`)||$('filt').firstElementChild;if(n)n.focus({preventScroll:true});
+});
 
 const fig=$('fig');
 function drawRibbon(){
@@ -889,7 +916,11 @@ function readForm(){
     ns:T24v('fNs')||'',nd:T24v('fNd')||'',note:$('fNote').value.trim(),at:Date.now()};
 }
 async function save(ref,data,msg){
-  try{await ref.set(data);if(msg)toast(msg);return true}
+  try{
+    await ref.set(data);
+    if(!inFilt(data)){filt.clear();renderList()} // lần vừa ghi không được bị bộ lọc che mất
+    if(msg)toast(msg);return true;
+  }
   catch(e){
     if(e.code==='invalid_argument'){canWrite=false;render();toast('Không lưu được: bạn chưa có quyền ghi.')}
     else if(e.code==='quota_exceeded')toast('Bộ nhớ đã đầy, hãy xóa bớt dữ liệu cũ.');
@@ -1005,7 +1036,7 @@ $('hBabies').addEventListener('click',ev=>{const b=ev.target.closest('[data-b]')
 /* ---------- mở / đóng hồ sơ bé ---------- */
 function closeBaby(){
   if(chan&&sb){sb.removeChannel(chan);chan=null}
-  baby=null;db=null;coll=null;schedColl=null;entMap.clear();entries=[];scheds={};alerted={};
+  filt.clear();baby=null;db=null;coll=null;schedColl=null;entMap.clear();entries=[];scheds={};alerted={};
   for(const k in loadedW)delete loadedW[k];
   loaded=false;clearTimeout(loadTimer);loadTimer=null;
 }
