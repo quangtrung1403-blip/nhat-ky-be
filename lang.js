@@ -1,6 +1,14 @@
 // Bảng dịch. Khóa là câu tiếng Việt; {0},{1} là số/giờ, {s} là tên/email.
 window.LANG_DICT={
 "en": {
+"Bú mẹ (ml)": "Breastfeed (ml)",
+"Bú mẹ {0} phút, {1} ml": "Breastfed {0} min, {1} ml",
+"Bú mẹ {0} ml": "Breastfed {0} ml",
+"Bú mẹ · {0} lần · {1} ml": "Breastfeeding · {0} times · {1} ml",
+"{0} lần mỗi ngày · {1} ml": "{0} times a day · {1} ml",
+"{0} lần · {1} ml": "{0} times · {1} ml",
+"Bú mẹ ml": "Breast ml",
+"Chưa lưu được lượng sữa bú mẹ: máy chủ cần cập nhật (chạy file fix-02-bu-me-ml.sql).": "Couldn't save breast milk amount: the server needs an update (run fix-02-bu-me-ml.sql).",
 "Mất mạng: chưa lưu được thay đổi mới": "Offline: new changes are not saved yet",
 "Ngôn ngữ": "Language",
 "Nhật ký của bé": "Baby Diary",
@@ -380,6 +388,14 @@ window.LANG_DICT={
 "Từ {0} đến {1}": "From {0} to {1}"
 },
 "ja": {
+"Bú mẹ (ml)": "母乳（ml）",
+"Bú mẹ {0} phút, {1} ml": "母乳 {0}分・{1} ml",
+"Bú mẹ {0} ml": "母乳 {0} ml",
+"Bú mẹ · {0} lần · {1} ml": "母乳 · {0}回 · {1} ml",
+"{0} lần mỗi ngày · {1} ml": "1日{0}回 · {1} ml",
+"{0} lần · {1} ml": "{0}回 · {1} ml",
+"Bú mẹ ml": "母乳 ml",
+"Chưa lưu được lượng sữa bú mẹ: máy chủ cần cập nhật (chạy file fix-02-bu-me-ml.sql).": "母乳の量を保存できません：サーバーの更新が必要です（fix-02-bu-me-ml.sql を実行）。",
 "Mất mạng: chưa lưu được thay đổi mới": "オフライン：新しい変更はまだ保存されていません",
 "Ngôn ngữ": "言語",
 "Nhật ký của bé": "赤ちゃん日記",
@@ -759,6 +775,14 @@ window.LANG_DICT={
 "Từ {0} đến {1}": "{0}〜{1}"
 },
 "zh": {
+"Bú mẹ (ml)": "母乳（ml）",
+"Bú mẹ {0} phút, {1} ml": "母乳 {0}分钟，{1} ml",
+"Bú mẹ {0} ml": "母乳 {0} ml",
+"Bú mẹ · {0} lần · {1} ml": "母乳 · {0}次 · {1} ml",
+"{0} lần mỗi ngày · {1} ml": "每天 {0} 次 · {1} ml",
+"{0} lần · {1} ml": "{0}次 · {1} ml",
+"Bú mẹ ml": "母乳 ml",
+"Chưa lưu được lượng sữa bú mẹ: máy chủ cần cập nhật (chạy file fix-02-bu-me-ml.sql).": "无法保存母乳量：服务器需要更新（运行 fix-02-bu-me-ml.sql）。",
 "Mất mạng: chưa lưu được thay đổi mới": "网络已断开：新的更改尚未保存",
 "Ngôn ngữ": "语言",
 "Nhật ký của bé": "宝宝日记",

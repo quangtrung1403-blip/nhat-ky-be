@@ -354,6 +354,7 @@ body.off{padding-bottom:0}
     <fieldset data-k="bm bb mk"><legend>Ăn</legend>
       <div class="grid3">
         <label data-k="bm">Bú mẹ (phút)<input type="number" inputmode="numeric" min="0" id="fBm"></label>
+        <label data-k="bm">Bú mẹ (ml)<input type="number" inputmode="numeric" min="0" id="fBmMl"></label>
         <label data-k="bb">Bú bình (ml)<input type="number" inputmode="numeric" min="0" id="fBb"></label>
         <label data-k="mk">Milk (ml)<input type="number" inputmode="numeric" min="0" id="fMk"></label>
       </div>
@@ -414,9 +415,12 @@ const dBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864
 const winOf=d=>Math.floor(dBetween(EPOCH,d)/WD);
 /* Supabase data layer (thay cho kho dữ liệu của claude.ai) */
 let sb=null,me=null,baby=null,role=null,myBabies=[],chan=null;
-const ENT_COLS='id,d,t,bm,bb,mk,vat,te,i,ns,nd,note,at';
+// bmml (lượng sữa bú mẹ, ml) cần chạy supabase/fix-02-bu-me-ml.sql; chưa chạy thì app vẫn chạy, chỉ không lưu được ml
+let HAS_BMML=true;
+const entCols=()=>'id,d,t,bm,'+(HAS_BMML?'bmml,':'')+'bb,mk,vat,te,i,ns,nd,note,at';
+const noBmmlCol=e=>!!e&&(e.code==='42703'||e.code==='PGRST204'||/bmml/i.test(e.message||''));
 const entMap=new Map(),loadedW={};
-const clean=r=>({id:r.id,d:r.d,t:r.t,bm:r.bm||0,bb:r.bb||0,mk:r.mk||0,vat:r.vat||0,te:!!r.te,i:!!r.i,ns:r.ns||'',nd:r.nd||'',note:r.note||'',at:r.at});
+const clean=r=>({id:r.id,d:r.d,t:r.t,bm:r.bm||0,bmml:r.bmml||0,bb:r.bb||0,mk:r.mk||0,vat:r.vat||0,te:!!r.te,i:!!r.i,ns:r.ns||'',nd:r.nd||'',note:r.note||'',at:r.at});
 const syncEntries=()=>{entries=[...entMap.values()]};
 const fromSched=r=>{const o={d:r.d,at:r.at};if(r.first){o.first=r.first;o.every=r.every}if(r.n_first){o.nFirst=r.n_first;o.nEvery=r.n_every}return o};
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)});
@@ -425,8 +429,11 @@ function mkColl(kind){return {doc(id){id=id||uuid();return {id,
   async set(v){
     if(!baby)throw dbErr({});const bid=baby.id;
     if(kind==='e'){
-      const row={id,baby_id:bid,d:v.d,t:v.t,bm:v.bm||0,bb:v.bb||0,mk:v.mk||0,vat:v.vat||0,te:!!v.te,i:!!v.i,ns:v.ns||'',nd:v.nd||'',note:v.note||'',at:v.at||Date.now(),updated_at:new Date().toISOString()};
-      const {error}=await sb.from('entries').upsert(row);if(error)throw dbErr(error);
+      const row={id,baby_id:bid,d:v.d,t:v.t,bm:v.bm||0,bmml:v.bmml||0,bb:v.bb||0,mk:v.mk||0,vat:v.vat||0,te:!!v.te,i:!!v.i,ns:v.ns||'',nd:v.nd||'',note:v.note||'',at:v.at||Date.now(),updated_at:new Date().toISOString()};
+      if(!HAS_BMML){if(row.bmml){const x=new Error('bmml');x.code='no_bmml';throw x}delete row.bmml}
+      let {error}=await sb.from('entries').upsert(row);
+      if(error&&'bmml' in row&&noBmmlCol(error)){HAS_BMML=false;if(row.bmml){const x=new Error('bmml');x.code='no_bmml';throw x}delete row.bmml;({error}=await sb.from('entries').upsert(row))}
+      if(error)throw dbErr(error);
       if(baby&&baby.id===bid){entMap.set(id,clean(row));syncEntries();render()}
     }else{
       const row={baby_id:bid,d:id,first:v.first||null,every:v.first?v.every:null,n_first:v.nFirst||null,n_every:v.nFirst?v.nEvery:null,at:v.at||Date.now()};
@@ -444,7 +451,9 @@ function mkColl(kind){return {doc(id){id=id||uuid();return {id,
 function ensureWin(w){if(loadedW[w])return loadedW[w];return loadedW[w]=fetchWin(w)}
 async function fetchWin(w){
   const a=addDays(EPOCH,w*WD),b=addDays(EPOCH,(w+1)*WD),bid=baby&&baby.id;if(!bid)return;
-  const {data,error}=await sb.from('entries').select(ENT_COLS).eq('baby_id',bid).gte('d',a).lt('d',b).order('d').limit(5000);
+  const q=()=>sb.from('entries').select(entCols()).eq('baby_id',bid).gte('d',a).lt('d',b).order('d').limit(5000);
+  const had=HAS_BMML;let {data,error}=await q();
+  if(error&&had&&noBmmlCol(error)){HAS_BMML=false;({data,error}=await q())}
   if(!baby||baby.id!==bid)return;
   if(error){clearTimeout(loadTimer);loaded=true;delete loadedW[w];$('status').textContent='Không tải được dữ liệu, kiểm tra mạng rồi mở lại app.';return}
   for(const [id,e] of entMap)if(e.d>=a&&e.d<b)entMap.delete(id);
@@ -463,9 +472,9 @@ function ensureRange(d){
 
 function dayStats(d){
   const es=entries.filter(e=>e.d===d);
-  const r={bmN:0,bm:0,bbN:0,bb:0,mkN:0,mk:0,vat:0,vatN:0,te:0,i:0,sl:0,slN:0};
+  const r={bmN:0,bm:0,bmml:0,bmmlN:0,bbN:0,bb:0,mkN:0,mk:0,vat:0,vatN:0,te:0,i:0,sl:0,slN:0};
   for(const e of es){
-    if(e.bm>0){r.bmN++;r.bm+=e.bm}
+    if(e.bm>0||e.bmml>0)r.bmN++;if(e.bm>0)r.bm+=e.bm;if(e.bmml>0){r.bmmlN++;r.bmml+=e.bmml}
     if(e.bb>0){r.bbN++;r.bb+=e.bb}
     if(e.mk>0){r.mkN++;r.mk+=e.mk}
     if(e.vat>0){r.vatN++;r.vat+=e.vat}
@@ -485,7 +494,7 @@ function render(){
   const st=dayStats(day);
   $('tiles').innerHTML=[
     ['f',st.ml+' ml','Sữa bình + Milk · '+(st.bbN+st.mkN)+' lần'],
-    ['f',st.bm+' phút','Bú mẹ · '+st.bmN+' lần'],
+    ['f',st.bm+' phút','Bú mẹ · '+st.bmN+' lần'+(st.bmml?' · '+st.bmml+' ml':'')],
     ['s',(st.sl/60).toFixed(1).replace('.',',')+' giờ','Ngủ · '+st.slN+' giấc'],
     ['p',st.te+' lần','Tè'],
     ['o',st.i+' lần','Ẻ'],
@@ -496,7 +505,7 @@ function render(){
   renderSched();
   // status line
   const all=sorted(), now=new Date();
-  const lastFeed=[...all].reverse().find(e=>e.bm>0||e.bb>0||e.mk>0);
+  const lastFeed=[...all].reverse().find(isFeed);
   const os=openSleep();
   let s='';
   if(!db) s='Đang mở dữ liệu…';
@@ -512,7 +521,7 @@ function render(){
 
 /* ---------- danh sách lần ghi + bộ lọc theo loại ---------- */
 const FILTERS=[
-  ['bm','Bú mẹ',e=>e.bm>0],['bb','Bú bình',e=>e.bb>0],['mk','Milk',e=>e.mk>0],['vat','Vắt sữa',e=>e.vat>0],
+  ['bm','Bú mẹ',e=>e.bm>0||e.bmml>0],['bb','Bú bình',e=>e.bb>0],['mk','Milk',e=>e.mk>0],['vat','Vắt sữa',e=>e.vat>0],
   ['te','Tè',e=>e.te],['i','Ẻ',e=>e.i],['sleep','Ngủ',e=>!!e.ns],['note','Ghi chú',e=>!!e.note]
 ];
 const filt=new Set(); // rỗng = hiện tất cả; chọn nhiều loại = hiện lần ghi có ít nhất một loại
@@ -526,7 +535,7 @@ function renderList(){
     `<button type="button" class="fchip" data-f="${k}" aria-pressed="${k?filt.has(k):!filt.size}"><span>${l}</span><b>${n}</b></button>`).join('');
   $('list').innerHTML=es.length?es.map(e=>{
     const t=[];
-    if(e.bm>0)t.push(`<span class="tag f">Bú mẹ ${e.bm} phút</span>`);
+    if(e.bm>0||e.bmml>0)t.push(`<span class="tag f">${e.bm>0&&e.bmml>0?T('Bú mẹ {0} phút, {1} ml',e.bm,e.bmml):e.bm>0?'Bú mẹ '+e.bm+' phút':'Bú mẹ '+e.bmml+' ml'}</span>`);
     if(e.bb>0)t.push(`<span class="tag f">Bú bình ${e.bb} ml</span>`);
     if(e.mk>0)t.push(`<span class="tag f">Milk ${e.mk} ml</span>`);
     if(e.vat>0)t.push(`<span class="tag v">Vắt ${e.vat} ml</span>`);
@@ -563,7 +572,7 @@ function drawRibbon(){
   for(const e of prev){if(e.ns&&e.nd&&toMin(e.nd)<toMin(e.ns))g+=bar(0,toMin(e.nd))}
   for(const e of es){
     const m=toMin(e.t);if(m==null)continue;
-    const amt=(e.bb||0)+(e.mk||0)+(e.bm||0)*4;
+    const amt=(e.bb||0)+(e.mk||0)+(e.bmml||(e.bm||0)*4);
     if(amt>0){const r=Math.max(5,Math.min(14,4+Math.sqrt(amt)));g+=`<circle cx="${x(m)}" cy="${sy+sh+22}" r="${r}" fill="var(--feed)" stroke="var(--panel)" stroke-width="2"/>`}
     if(e.te)g+=`<rect x="${x(m)-2}" y="${sy+sh+40}" width="4" height="12" rx="2" fill="var(--pee)"/>`;
     if(e.i)g+=`<rect x="${x(m)+3}" y="${sy+sh+40}" width="4" height="12" rx="2" fill="var(--poo)"/>`;
@@ -583,15 +592,15 @@ function spans(d){
   return out;
 }
 const PUMP_MIN=100;
-const isFeed=e=>e.bm>0||e.bb>0||e.mk>0;
+const isFeed=e=>e.bm>0||e.bmml>0||e.bb>0||e.mk>0;
 const ddmm=d=>d.slice(8)+'/'+d.slice(5,7);
 function periodStats(days){
   const set=new Set(days),es=entries.filter(e=>set.has(e.d));
   const dataDays=new Set(es.map(e=>e.d)).size;
-  const t={ml:0,bm:0,bmN:0,feeds:0,mlFeeds:0,sl:0,te:0,i:0,longest:0};
+  const t={ml:0,bm:0,bmN:0,bmml:0,feeds:0,mlFeeds:0,sl:0,te:0,i:0,longest:0};
   for(const e of es){
     t.ml+=(e.bb||0)+(e.mk||0);if((e.bb||0)+(e.mk||0)>0)t.mlFeeds++;
-    if(e.bm>0){t.bm+=e.bm;t.bmN++}
+    if(e.bm>0||e.bmml>0)t.bmN++;if(e.bm>0)t.bm+=e.bm;if(e.bmml>0)t.bmml+=e.bmml;
     if(isFeed(e))t.feeds++;
     if(e.te)t.te++;if(e.i)t.i++;
     const m=dur(e.ns,e.nd);if(m!=null){t.sl+=m;t.longest=Math.max(t.longest,m)}
@@ -600,7 +609,7 @@ function periodStats(days){
   let g=0,gn=0;for(let k=1;k<ft.length;k++){const x=(ft[k]-ft[k-1])/6e4;if(x>0&&x<=480){g+=x;gn++}}
   t.gap=gn?Math.round(g/gn):null;t.dataDays=dataDays;
   const per=k=>dataDays?t[k]/dataDays:0;
-  t.avg={ml:per('ml'),bm:per('bm'),bmN:per('bmN'),feeds:per('feeds'),sl:per('sl'),te:per('te'),i:per('i')};
+  t.avg={ml:per('ml'),bm:per('bm'),bmN:per('bmN'),bmml:per('bmml'),feeds:per('feeds'),sl:per('sl'),te:per('te'),i:per('i')};
   return t;
 }
 const f1=v=>(Math.round(v*10)/10).toString().replace('.',',');
@@ -663,7 +672,7 @@ function bucketsFor(days){
   return Object.entries(m).map(([k,ds])=>({k,lab:k.slice(5)+'/'+k.slice(2,4),full:'Tháng '+k.slice(5)+'/'+k.slice(0,4),days:ds}));
 }
 function sumStats(ds){
-  const r={bmN:0,bm:0,bbN:0,bb:0,mkN:0,mk:0,vat:0,vatN:0,te:0,i:0,sl:0,slN:0,ml:0,dd:0};
+  const r={bmN:0,bm:0,bmml:0,bmmlN:0,bbN:0,bb:0,mkN:0,mk:0,vat:0,vatN:0,te:0,i:0,sl:0,slN:0,ml:0,dd:0};
   for(const d of ds){const s=dayStats(d);let any=false;for(const k in s){if(k in r){r[k]+=s[k];if(s[k])any=true}}if(any)r.dd++}
   return r;
 }
@@ -699,7 +708,7 @@ function renderSum(){
   const dl=(a,b)=>delta(a,b,ok).replace('kỳ trước',vs);
   $('kpis').innerHTML=[
     K('f','Sữa bình + Milk'+per,Math.round(c.avg.ml),'ml',dl(c.avg.ml,p.avg.ml),c.mlFeeds?'mỗi cữ TB '+Math.round(c.ml/c.mlFeeds)+' ml':'&nbsp;'),
-    K('f','Bú mẹ'+per,Math.round(c.avg.bm),'phút',dl(c.avg.bm,p.avg.bm),f1(c.avg.bmN)+' lần'+(n===1?'':' mỗi ngày')),
+    K('f','Bú mẹ'+per,Math.round(c.avg.bm),'phút',dl(c.avg.bm,p.avg.bm),f1(c.avg.bmN)+' lần'+(n===1?'':' mỗi ngày')+(c.bmml?' · '+Math.round(c.avg.bmml)+' ml':'')),
     K('f','Số cữ bú'+per,f1(c.avg.feeds),'cữ',dl(c.avg.feeds,p.avg.feeds),c.gap?T('cách nhau TB {0}',esc(fmtDur(c.gap))):'&nbsp;'),
     K('s','Ngủ'+per,f1(c.avg.sl/60),'giờ',dl(c.avg.sl,p.avg.sl),c.longest?T('giấc dài nhất {0}',esc(fmtDur(c.longest))):'&nbsp;'),
     K('p','Tè'+per,f1(c.avg.te),'lần',dl(c.avg.te,p.avg.te),'tổng '+c.te+' lần'),
@@ -711,8 +720,8 @@ function renderSum(){
   $('cHours').innerHTML=hrs.map((v,h)=>`<div><b style="background:rgba(226,112,30,${(v/hm2*.85+.08).toFixed(2)});background:color-mix(in srgb,var(--feed) ${Math.round(v/hm2*85)}%,var(--panel))">${v||''}</b>${h}h</div>`).join('');
   const yr=n>31,rows=[...lastBuckets].reverse().map(b=>[b,yr?sumStats(b.days):dayStats(b.k)]);
   $('tblSum').textContent=yr?'Bảng số liệu từng tháng (tổng của tháng)':'Bảng số liệu từng ngày (giống sheet Tổng hợp)';
-  $('sumTbl').innerHTML='<thead><tr><th>'+(yr?'Tháng':'Ngày')+'</th><th>Bú mẹ lần</th><th>Bú mẹ phút</th><th>Bình lần</th><th>Bình ml</th><th>Milk lần</th><th>Milk ml</th><th>Tổng ml</th><th>Tè</th><th>Ẻ</th><th>Ngủ giờ</th><th>Giấc</th></tr></thead><tbody>'+
-    rows.map(([b,s])=>`<tr class="${b.k===realToday||b.k===realToday.slice(0,7)?'today':''}"><td>${esc(b.full)}</td><td>${s.bmN}</td><td>${s.bm}</td><td>${s.bbN}</td><td>${s.bb}</td><td>${s.mkN}</td><td>${s.mk}</td><td>${s.ml}</td><td>${s.te}</td><td>${s.i}</td><td>${(s.sl/60).toFixed(1)}</td><td>${s.slN}</td></tr>`).join('')+'</tbody>';
+  $('sumTbl').innerHTML='<thead><tr><th>'+(yr?'Tháng':'Ngày')+'</th><th>Bú mẹ lần</th><th>Bú mẹ phút</th><th>Bú mẹ ml</th><th>Bình lần</th><th>Bình ml</th><th>Milk lần</th><th>Milk ml</th><th>Tổng ml</th><th>Tè</th><th>Ẻ</th><th>Ngủ giờ</th><th>Giấc</th></tr></thead><tbody>'+
+    rows.map(([b,s])=>`<tr class="${b.k===realToday||b.k===realToday.slice(0,7)?'today':''}"><td>${esc(b.full)}</td><td>${s.bmN}</td><td>${s.bm}</td><td>${s.bmml}</td><td>${s.bbN}</td><td>${s.bb}</td><td>${s.mkN}</td><td>${s.mk}</td><td>${s.ml+s.bmml}</td><td>${s.te}</td><td>${s.i}</td><td>${(s.sl/60).toFixed(1)}</td><td>${s.slN}</td></tr>`).join('')+'</tbody>';
   renderPump(lastBuckets,yr,n,R);
   drawDash();
 }
@@ -886,7 +895,7 @@ function needDb(){
 function showLogin(){$('login').hidden=false;$('login').scrollIntoView({block:'center'})}
 const MODES={bm:['Bú mẹ','fBm'],bb:['Bú bình','fBb'],mk:['Milk','fMk'],vat:['Vắt sữa','fVat'],te:['Tè / Ẻ',null],sleep:['Ngủ',null]};
 let fMode='all';
-function modeOf(e){const k=[];if(e.bm>0)k.push('bm');if(e.bb>0)k.push('bb');if(e.mk>0)k.push('mk');if(e.vat>0)k.push('vat');if(e.te||e.i)k.push('te');if(e.ns)k.push('sleep');return k.length===1?k[0]:'all'}
+function modeOf(e){const k=[];if(e.bm>0||e.bmml>0)k.push('bm');if(e.bb>0)k.push('bb');if(e.mk>0)k.push('mk');if(e.vat>0)k.push('vat');if(e.te||e.i)k.push('te');if(e.ns)k.push('sleep');return k.length===1?k[0]:'all'}
 function openForm(e,focus,mode){
   if(!canWrite)return toast('Bạn chỉ có quyền xem.');
   editing=e&&e.id?e:null;
@@ -895,7 +904,7 @@ function openForm(e,focus,mode){
   document.querySelectorAll('#form [data-k]').forEach(el=>{el.hidden=!(fMode==='all'||el.dataset.k.split(' ').includes(fMode))});
   $('fTitle').textContent=(editing?'Sửa: ':'')+(MODES[fMode]?MODES[fMode][0]:(editing?'ghi chép':'Ghi mới'));
   $('fD').value=e?.d||(day===ymd(now)?day:day);$('fT').value=e?.t||hm(now);
-  $('fBm').value=e?.bm||'';$('fBb').value=e?.bb||'';$('fMk').value=e?.mk||'';$('fVat').value=e?.vat||'';
+  $('fBm').value=e?.bm||'';$('fBmMl').value=e?.bmml||'';$('fBb').value=e?.bb||'';$('fMk').value=e?.mk||'';$('fVat').value=e?.vat||'';
   $('fTe').setAttribute('aria-pressed',e?.te?'true':'false');$('fI').setAttribute('aria-pressed',e?.i?'true':'false');
   $('fNs').value=e?.ns||'';$('fNd').value=e?.nd||'';$('fNote').value=e?.note||'';
   $('fEvery').value=lastEvery(PH.day);$('fNEvery').value=lastEvery(PH.night);
@@ -911,7 +920,7 @@ $('fCancel').onclick=closeForm;
 $('ov').addEventListener('click',ev=>{if(ev.target===$('ov'))closeForm()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('ov').hidden)closeForm()});
 function readForm(){
-  return {d:$('fD').value,t:T24v('fT'),bm:num($('fBm').value),bb:num($('fBb').value),mk:num($('fMk').value),vat:num($('fVat').value),
+  return {d:$('fD').value,t:T24v('fT'),bm:num($('fBm').value),bmml:num($('fBmMl').value),bb:num($('fBb').value),mk:num($('fMk').value),vat:num($('fVat').value),
     te:$('fTe').getAttribute('aria-pressed')==='true',i:$('fI').getAttribute('aria-pressed')==='true',
     ns:T24v('fNs')||'',nd:T24v('fNd')||'',note:$('fNote').value.trim(),at:Date.now()};
 }
@@ -922,7 +931,8 @@ async function save(ref,data,msg){
     if(msg)toast(msg);return true;
   }
   catch(e){
-    if(e.code==='invalid_argument'){canWrite=false;render();toast('Không lưu được: bạn chưa có quyền ghi.')}
+    if(e.code==='no_bmml')toast('Chưa lưu được lượng sữa bú mẹ: máy chủ cần cập nhật (chạy file fix-02-bu-me-ml.sql).');
+    else if(e.code==='invalid_argument'){canWrite=false;render();toast('Không lưu được: bạn chưa có quyền ghi.')}
     else if(e.code==='quota_exceeded')toast('Bộ nhớ đã đầy, hãy xóa bớt dữ liệu cũ.');
     else toast('Chưa lưu được, kiểm tra mạng rồi thử lại.');
     return false;
@@ -932,7 +942,7 @@ $('form').addEventListener('submit',async ev=>{
   ev.preventDefault();if(!needDb())return;
   const d=readForm();
   if(!d.d||!d.t){$('fMsg').textContent='Cần có Ngày và Giờ.';return}
-  if(!(d.bm||d.bb||d.mk||d.vat||d.te||d.i||d.ns||d.note)){$('fMsg').textContent='Hãy nhập ít nhất một thông tin.';return}
+  if(!(d.bm||d.bmml||d.bb||d.mk||d.vat||d.te||d.i||d.ns||d.note)){$('fMsg').textContent='Hãy nhập ít nhất một thông tin.';return}
   const needP=Object.values(PH).find(p=>needPh(p,d.d,d.t,isFeed(d)))||Object.values(PH).find(p=>anchorPh(p)&&!$(p.fs).hidden&&isFeed(d));
   if(needP&&$(needP.fs).hidden){$(needP.fs).hidden=false;$('fMsg').textContent='Đây là cữ bú đầu tiên '+needP.name+': hãy kiểm tra ô khoảng cách giữa các cữ rồi bấm Lưu lần nữa.';$(needP.field).focus();return}
   if(needP){const h=Number($(needP.field).value);if(!$(needP.field).value||!(h>=0.5&&h<=12)){$('fMsg').textContent='Cữ bú đầu tiên '+needP.name+': bắt buộc nhập khoảng cách giữa các cữ (0,5 đến 12 giờ).';$(needP.field).focus();return}}
@@ -998,8 +1008,8 @@ $('toastUndo').onclick=async()=>{if(!lastDeleted)return;$('toast').hidden=true;a
 $('exp').onclick=async()=>{
   const R=rangeSel(),n=R.n,today=R.end,start=addDays(today,-(n-1));
   const q=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const head=['Ngày','Giờ','Bú mẹ (phút)','Bú bình (ml)','Milk (ml)','Sữa vắt (ml)','Tè','Ẻ','Giờ ngủ','Giờ thức dậy','Thời lượng ngủ (phút)','Ghi chú'];
-  const rows=sorted().filter(e=>e.d>=start&&e.d<=today).map(e=>[e.d,e.t,e.bm||'',e.bb||'',e.mk||'',e.vat||'',e.te?'Có':'',e.i?'Có':'',e.ns,e.nd,dur(e.ns,e.nd)??'',e.note]);
+  const head=['Ngày','Giờ','Bú mẹ (phút)','Bú mẹ (ml)','Bú bình (ml)','Milk (ml)','Sữa vắt (ml)','Tè','Ẻ','Giờ ngủ','Giờ thức dậy','Thời lượng ngủ (phút)','Ghi chú'];
+  const rows=sorted().filter(e=>e.d>=start&&e.d<=today).map(e=>[e.d,e.t,e.bm||'',e.bmml||'',e.bb||'',e.mk||'',e.vat||'',e.te?'Có':'',e.i?'Có':'',e.ns,e.nd,dur(e.ns,e.nd)??'',e.note]);
   const csv='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
   try{saveFile('nhat-ky-be-'+(baby?baby.name+'-':'')+start+'_'+today+'.csv',new Blob([csv],{type:'text/csv;charset=utf-8'}))}catch(e){if(e?.code!=='dismissed')toast('Không tải được file.')}
 };
@@ -1260,7 +1270,7 @@ function parseCSV(s){
 }
 function normDate(v){v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);return ''}
 const yes=v=>{v=String(v||'').trim().toLowerCase();return !!v&&!['0','không','khong','no','false'].includes(v)};
-const ekey=e=>[e.d,e.t,e.bm||0,e.bb||0,e.mk||0,e.vat||0,!!e.te,!!e.i,e.ns||'',e.nd||''].join('|');
+const ekey=e=>[e.d,e.t,e.bm||0,e.bmml||0,e.bb||0,e.mk||0,e.vat||0,!!e.te,!!e.i,e.ns||'',e.nd||''].join('|');
 $('mImport').onclick=()=>$('mFile').click();
 $('mFile').onchange=async()=>{
   const file=$('mFile').files[0];$('mFile').value='';if(!file||!baby)return;
@@ -1269,12 +1279,12 @@ $('mFile').onchange=async()=>{
     const rows=parseCSV((await file.text()).replace(/^﻿/,''));
     const H=rows.shift().map(h=>h.trim().toLowerCase());
     const ix=(...ns)=>H.findIndex(h=>ns.some(n=>n instanceof RegExp?n.test(h):h===n));
-    const c={d:ix('ngày'),t:ix('giờ'),bm:ix(/^bú mẹ/),bb:ix(/^bú bình/),mk:ix(/^milk/),vat:ix(/vắt/),te:ix('tè'),i:ix('ẻ','ị'),ns:ix('giờ ngủ'),nd:ix(/thức/),note:ix(/ghi chú/)};
+    const c={d:ix('ngày'),t:ix('giờ'),bm:ix(/^bú mẹ(?!.*ml)/),bmml:ix(/^bú mẹ.*ml/),bb:ix(/^bú bình/),mk:ix(/^milk/),vat:ix(/vắt/),te:ix('tè'),i:ix('ẻ','ị'),ns:ix('giờ ngủ'),nd:ix(/thức/),note:ix(/ghi chú/)};
     if(c.d<0||c.t<0){msg.textContent='File không có cột "Ngày" và "Giờ". Hãy dùng file tải từ app cũ.';return}
     const g=(r,k)=>c[k]<0?'':(r[c[k]]||'').trim();
     const out=[];let bad=0;
     for(const r of rows){
-      const e={d:normDate(g(r,'d')),t:norm24(g(r,'t')),bm:num(g(r,'bm')),bb:num(g(r,'bb')),mk:num(g(r,'mk')),vat:num(g(r,'vat')),te:yes(g(r,'te')),i:yes(g(r,'i')),ns:norm24(g(r,'ns')),nd:norm24(g(r,'nd')),note:g(r,'note').slice(0,500)};
+      const e={d:normDate(g(r,'d')),t:norm24(g(r,'t')),bm:num(g(r,'bm')),bmml:num(g(r,'bmml')),bb:num(g(r,'bb')),mk:num(g(r,'mk')),vat:num(g(r,'vat')),te:yes(g(r,'te')),i:yes(g(r,'i')),ns:norm24(g(r,'ns')),nd:norm24(g(r,'nd')),note:g(r,'note').slice(0,500)};
       if(!e.d||!e.t){bad++;continue}
       if(!e.ns)e.nd='';
       out.push(e);
@@ -1284,7 +1294,7 @@ $('mFile').onchange=async()=>{
     for(let w=winOf(ds[0]);w<=winOf(ds[ds.length-1]);w++){delete loadedW[w];await ensureWin(w)}
     const have=new Set(entries.map(ekey)),seen=new Set(),bid=baby.id;
     const add=out.filter(e=>{const k=ekey(e);if(have.has(k)||seen.has(k))return false;seen.add(k);return true})
-      .map(e=>({...e,id:uuid(),baby_id:bid,at:Date.now()}));
+      .map(e=>{const o={...e,id:uuid(),baby_id:bid,at:Date.now()};if(!HAS_BMML)delete o.bmml;return o});
     for(let k=0;k<add.length;k+=500){
       msg.textContent='Đang lưu '+Math.min(k+500,add.length)+'/'+add.length+'…';
       const {error}=await sb.from('entries').insert(add.slice(k,k+500));

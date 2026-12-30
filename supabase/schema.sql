@@ -31,6 +31,7 @@ create table if not exists public.entries (
   d text not null check (d ~ '^\d{4}-\d{2}-\d{2}$'),
   t text not null check (t ~ '^\d{2}:\d{2}$'),
   bm int not null default 0 check (bm >= 0),
+  bmml int not null default 0 check (bmml >= 0),
   bb int not null default 0 check (bb >= 0),
   mk int not null default 0 check (mk >= 0),
   vat int not null default 0 check (vat >= 0),
@@ -170,3 +171,6 @@ do $$ begin
 end $$;
 alter table public.entries replica identity full;
 alter table public.schedules replica identity full;
+
+-- Dự án đã tạo trước khi có cột bmml: chạy supabase/fix-02-bu-me-ml.sql
+alter table public.entries add column if not exists bmml int not null default 0 check (bmml >= 0);
